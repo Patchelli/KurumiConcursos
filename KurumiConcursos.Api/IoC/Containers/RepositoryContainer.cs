@@ -26,5 +26,6 @@ public static class RepositoryContainer
         .AddScoped<IStudySummaryRepository, StudySummaryRepository>()
         .AddScoped<IPracticeEntryRepository, PracticeEntryRepository>()
         .AddScoped<IJourneyTrajectoryRepository, JourneyTrajectoryRepository>()
+        .AddScoped<IJourneySubjectGroupRepository, JourneySubjectGroupRepository>()
         .AddScoped<ITimeCapsuleRepository, TimeCapsuleRepository>();
 }

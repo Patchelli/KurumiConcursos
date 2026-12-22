@@ -582,6 +582,91 @@ namespace KurumiConcursos.Infra.Migrations
                     b.ToTable("journey_reference_goal", "kurumi_concursos");
                 });
 
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneySubjectGroup", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreationDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_date");
+
+                    b.Property<long>("JourneyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("journey_id");
+
+                    b.Property<DateTimeOffset?>("LastUpdateDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_update_date");
+
+                    b.Property<int>("MinimumMetric")
+                        .HasColumnType("integer")
+                        .HasColumnName("minimum_metric");
+
+                    b.Property<decimal?>("MinimumPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("minimum_percentage");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("integer")
+                        .HasColumnName("display_order");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JourneyId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("journey_subject_group", "kurumi_concursos");
+                });
+
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneySubjectGroupArea", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreationDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_date");
+
+                    b.Property<long>("JourneySubjectGroupId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("journey_subject_group_id");
+
+                    b.Property<long>("KnowledgeAreaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("knowledge_area_id");
+
+                    b.Property<DateTimeOffset?>("LastUpdateDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_update_date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JourneySubjectGroupId", "KnowledgeAreaId")
+                        .IsUnique();
+
+                    b.ToTable("journey_subject_group_area", "kurumi_concursos");
+                });
+
             modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneyTrajectorySnapshot", b =>
                 {
                     b.Property<long>("Id")
@@ -1944,6 +2029,17 @@ namespace KurumiConcursos.Infra.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneySubjectGroupArea", b =>
+                {
+                    b.HasOne("KurumiConcursos.Domain.Entities.JourneySubjectGroup", "Group")
+                        .WithMany("Areas")
+                        .HasForeignKey("JourneySubjectGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Group");
+                });
+
             modelBuilder.Entity("KurumiConcursos.Domain.Entities.KnowledgeArea", b =>
                 {
                     b.HasOne("KurumiConcursos.Domain.Entities.ExamJourney", "Journey")
@@ -2071,6 +2167,11 @@ namespace KurumiConcursos.Infra.Migrations
                     b.Navigation("RoleClaims");
 
                     b.Navigation("UserRoles");
+                });
+
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneySubjectGroup", b =>
+                {
+                    b.Navigation("Areas");
                 });
 
             modelBuilder.Entity("KurumiConcursos.Domain.Entities.KnowledgeArea", b =>

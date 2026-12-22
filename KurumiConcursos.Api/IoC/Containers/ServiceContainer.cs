@@ -6,6 +6,7 @@ using KurumiConcursos.ApplicationService.Services.FlashcardServices;
 using KurumiConcursos.ApplicationService.Services.JourneyOverviewServices;
 using KurumiConcursos.ApplicationService.Services.JourneyServices;
 using KurumiConcursos.ApplicationService.Services.JourneyTrajectoryServices;
+using KurumiConcursos.ApplicationService.Services.JourneySubjectGroupServices;
 using KurumiConcursos.ApplicationService.Services.LoggerHandlerServices;
 using KurumiConcursos.ApplicationService.Services.MockAssessmentServices;
 using KurumiConcursos.ApplicationService.Services.PerformanceAdaptationServices;
@@ -32,6 +33,7 @@ public static class ServiceContainer
         .AddScoped<IJourneyQueryService, JourneyQueryService>()
         .AddScoped<IJourneyOverviewQueryService, JourneyOverviewQueryService>()
         .AddScoped<IJourneyTrajectoryService, JourneyTrajectoryService>()
+        .AddScoped<IJourneySubjectGroupService, JourneySubjectGroupService>()
         .AddScoped<IMockAssessmentService, MockAssessmentService>()
         .AddScoped<IPracticeEntryService, PracticeEntryService>()
         .AddScoped<IPrivateMaterialService, PrivateMaterialService>()
