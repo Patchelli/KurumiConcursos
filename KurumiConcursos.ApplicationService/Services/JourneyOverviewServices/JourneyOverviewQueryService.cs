@@ -41,7 +41,8 @@ public sealed class JourneyOverviewQueryService(
         var learningUnits = BuildStudyUnits(sessions, blocks, nodeArea);
         var studyUnits = learningUnits.ToList();
         studyUnits.AddRange(assessments.Where(item => item.DurationMinutes > 0)
-            .Select(item => new StudyUnit(item.AssessmentDate, null, null, item.DurationMinutes)));
+            .Select(item => new StudyUnit(item.AssessmentDate, null, null, item.DurationMinutes, 0,
+                item.DurationMinutes)));
         var today = CurrentDate();
         var questionUnits = BuildQuestionUnits(practices, assessments);
         var totalQuestions = questionUnits.Sum(item => item.Questions);
@@ -68,7 +69,9 @@ public sealed class JourneyOverviewQueryService(
             subtopics.Count(item => item.Progress == EStudyProgress.Studied), subtopics.Count,
             studyUnits.Where(item => item.Date == today).Sum(item => item.Minutes), todayQuestions,
             NullablePercentage(todayCorrect, todayQuestions),
-            CountTodaySessions(sessions, blocks, assessments, today), CalculateStreak(studyDays, today));
+            CountTodaySessions(sessions, blocks, assessments, today), CalculateStreak(studyDays, today),
+            studyUnits.Sum(item => item.TheoryMinutes), studyUnits.Sum(item => item.PracticeMinutes),
+            studyUnits.Sum(item => item.UnclassifiedMinutes));
         var readiness = new JourneyOverviewReadinessResponse(
             score, Level(score), coverage, application, retention, consistency);
         var days = BuildDays(studyUnits, questionUnits);
@@ -83,20 +86,28 @@ public sealed class JourneyOverviewQueryService(
         IList<StudyRoutineBlock> blocks, IReadOnlyDictionary<long, long> nodeArea)
     {
         var focus = sessions.GroupBy(item => new { item.StudyDate, item.SyllabusNodeId, item.KnowledgeAreaId })
-            .Select(group => new StudyUnit(group.Key.StudyDate, group.Key.SyllabusNodeId,
-                group.Key.KnowledgeAreaId ??
-                (group.Key.SyllabusNodeId.HasValue &&
-                 nodeArea.TryGetValue(group.Key.SyllabusNodeId.Value, out var areaId)
-                    ? areaId
-                    : null),
-                (int)Math.Ceiling(group.Sum(item => item.DurationSeconds) / 60m))).ToList();
+            .Select(group =>
+            {
+                var total = (int)Math.Ceiling(group.Sum(item => item.DurationSeconds) / 60m);
+                var theory = (int)Math.Ceiling(group.Where(item => item.ActivityType == EStudyActivityType.Theory)
+                    .Sum(item => item.DurationSeconds) / 60m);
+                var practice = Math.Min(total - theory,
+                    (int)Math.Ceiling(group.Where(item => item.ActivityType == EStudyActivityType.Practice)
+                        .Sum(item => item.DurationSeconds) / 60m));
+                return new StudyUnit(group.Key.StudyDate, group.Key.SyllabusNodeId,
+                    group.Key.KnowledgeAreaId ??
+                    (group.Key.SyllabusNodeId.HasValue &&
+                     nodeArea.TryGetValue(group.Key.SyllabusNodeId.Value, out var areaId) ? areaId : null),
+                    total, theory, practice);
+            }).ToList();
         var planned = blocks.Where(item => item.CompletedMinutes > 0)
             .GroupBy(item => new { item.ScheduledFor, item.SyllabusNodeId })
             .Select(group => new StudyUnit(group.Key.ScheduledFor, group.Key.SyllabusNodeId,
                 nodeArea.TryGetValue(group.Key.SyllabusNodeId, out var areaId) ? areaId : null,
-                group.Sum(item => item.CompletedMinutes))).ToList();
+                group.Sum(item => item.CompletedMinutes), 0, 0)).ToList();
         return focus.Concat(planned).GroupBy(item => new { item.Date, item.NodeId })
-            .Select(group => group.OrderByDescending(item => item.Minutes).First()).ToList();
+            .Select(group => group.OrderByDescending(item => item.Minutes)
+                .ThenByDescending(item => item.TheoryMinutes + item.PracticeMinutes).First()).ToList();
     }
 
     private static List<QuestionUnit> BuildQuestionUnits(IList<PracticeEntry> practices,
@@ -121,11 +132,14 @@ public sealed class JourneyOverviewQueryService(
         return Enumerable.Range(0, 7).Select(day =>
         {
             var q = questions.Where(item => (int)item.Date.DayOfWeek == day).ToList();
-            return new JourneyOverviewDayResponse(day,
-                (int)Math.Round(studies.Where(item => (int)item.Date.DayOfWeek == day)
-                    .Sum(item => item.Minutes) / (decimal)weekCount, MidpointRounding.AwayFromZero),
+            var dailyStudies = studies.Where(item => (int)item.Date.DayOfWeek == day).ToList();
+            int Average(Func<StudyUnit, int> selector) => (int)Math.Round(dailyStudies.Sum(selector) /
+                (decimal)weekCount, MidpointRounding.AwayFromZero);
+            return new JourneyOverviewDayResponse(day, Average(item => item.Minutes),
                 q.Sum(item => item.Questions),
-                NullablePercentage(q.Sum(item => item.Correct), q.Sum(item => item.Questions)));
+                NullablePercentage(q.Sum(item => item.Correct), q.Sum(item => item.Questions)),
+                Average(item => item.TheoryMinutes), Average(item => item.PracticeMinutes),
+                Average(item => item.UnclassifiedMinutes));
         }).ToList();
     }
 
@@ -180,19 +194,25 @@ public sealed class JourneyOverviewQueryService(
             var p = areaPractices.Where(item => item.SyllabusNodeId.HasValue && ids.Contains(item.SyllabusNodeId.Value))
                 .ToList();
             var q = p.Sum(item => Math.Max(0, item.QuestionsAnswered - item.VoidedQuestions));
+            var topicStudies = studies.Where(item => item.NodeId.HasValue && ids.Contains(item.NodeId.Value)).ToList();
             return new JourneyOverviewTopicResponse(node.Id, node.Title,
                 Percentage(descendants.Count(item => item.Progress == EStudyProgress.Studied), descendants.Count),
-                NullablePercentage(p.Sum(item => item.CorrectAnswers), q));
+                NullablePercentage(p.Sum(item => item.CorrectAnswers), q), topicStudies.Sum(item => item.Minutes),
+                topicStudies.Sum(item => item.TheoryMinutes), topicStudies.Sum(item => item.PracticeMinutes),
+                topicStudies.Sum(item => item.UnclassifiedMinutes));
         }).ToList();
+        var areaStudies = studies.Where(item => item.AreaId == area.Id).ToList();
         return new JourneyOverviewAreaResponse(area.Id, area.Title,
-            studies.Where(item => item.AreaId == area.Id).Sum(item => item.Minutes) + assessmentMinutes,
+            areaStudies.Sum(item => item.Minutes) + assessmentMinutes,
             Percentage(nodes.Count(item => item.Progress == EStudyProgress.Studied), nodes.Count),
             questions, correct, NullablePercentage(correct, questions), Math.Max(0, questions - correct),
             reasons.Values.Sum(), predominantReason.Key,
             predominantReason.Value,
             NullablePercentage(predominantReason.Value, reasons.Values.Sum()),
             areaCards.Count, areaRecalls.Count,
-            NullablePercentage(areaRecalls.Count(item => item.Grade >= ERecallGrade.Good), areaRecalls.Count), topics);
+            NullablePercentage(areaRecalls.Count(item => item.Grade >= ERecallGrade.Good), areaRecalls.Count), topics,
+            areaStudies.Sum(item => item.TheoryMinutes), areaStudies.Sum(item => item.PracticeMinutes),
+            areaStudies.Sum(item => item.UnclassifiedMinutes));
     }
 
     private static IList<JourneyOverviewErrorResponse> BuildErrors(IList<PracticeEntry> practices,
@@ -277,7 +297,11 @@ public sealed class JourneyOverviewQueryService(
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone));
     }
 
-    private sealed record StudyUnit(DateOnly Date, long? NodeId, long? AreaId, int Minutes);
+    private sealed record StudyUnit(DateOnly Date, long? NodeId, long? AreaId, int Minutes,
+        int TheoryMinutes, int PracticeMinutes)
+    {
+        public int UnclassifiedMinutes => Math.Max(0, Minutes - TheoryMinutes - PracticeMinutes);
+    }
 
     private sealed record QuestionUnit(DateOnly Date, long? AreaId, long? NodeId, int Questions, int Correct);
 }

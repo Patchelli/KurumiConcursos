@@ -14,4 +14,7 @@ public sealed record JourneyOverviewSummaryResponse(
     int TodayQuestions,
     decimal? TodayAccuracy,
     int TodaySessions,
-    int StudyStreak);
+    int StudyStreak,
+    int TheoryMinutes,
+    int PracticeMinutes,
+    int UnclassifiedMinutes);

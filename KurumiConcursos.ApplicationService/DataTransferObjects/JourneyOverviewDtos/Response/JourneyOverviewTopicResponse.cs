@@ -4,4 +4,8 @@ public sealed record JourneyOverviewTopicResponse(
     long Id,
     string Title,
     decimal Coverage,
-    decimal? Accuracy);
+    decimal? Accuracy,
+    int StudiedMinutes,
+    int TheoryMinutes,
+    int PracticeMinutes,
+    int UnclassifiedMinutes);

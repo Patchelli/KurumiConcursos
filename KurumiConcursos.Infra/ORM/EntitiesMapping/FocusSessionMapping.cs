@@ -17,6 +17,7 @@ public sealed class FocusSessionMapping : MappingBase, IEntityTypeConfiguration<
         b.Property(x => x.SyllabusNodeId).HasColumnName("syllabus_node_id");
         b.Property(x => x.StudyDate).HasColumnName("study_date");
         b.Property(x => x.DurationSeconds).HasColumnName("duration_seconds");
+        b.Property(x => x.ActivityType).HasColumnName("activity_type");
         b.Property(x => x.Notes).HasColumnName("notes");
     }
 }

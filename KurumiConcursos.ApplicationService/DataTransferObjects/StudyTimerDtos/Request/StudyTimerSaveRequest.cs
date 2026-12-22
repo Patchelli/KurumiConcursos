@@ -15,4 +15,5 @@ public sealed record StudyTimerSaveRequest(
     int ShortBreakMinutes,
     int LongBreakMinutes,
     int Cycles,
-    int CurrentCycle);
+    int CurrentCycle,
+    EStudyActivityType ActivityType = EStudyActivityType.Theory);

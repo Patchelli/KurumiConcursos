@@ -16,4 +16,7 @@ public sealed record JourneyOverviewAreaResponse(
     int Flashcards,
     int Reviews,
     decimal? Recall,
-    IList<JourneyOverviewTopicResponse> Topics);
+    IList<JourneyOverviewTopicResponse> Topics,
+    int TheoryMinutes,
+    int PracticeMinutes,
+    int UnclassifiedMinutes);

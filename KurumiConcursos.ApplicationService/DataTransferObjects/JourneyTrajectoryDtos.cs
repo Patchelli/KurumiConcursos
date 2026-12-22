@@ -1,0 +1,16 @@
+using KurumiConcursos.Domain.Enums;
+
+namespace KurumiConcursos.ApplicationService.DataTransferObjects;
+
+public sealed record JourneyReferenceGoalRequest(long JourneyId, EReferenceMetric Metric, decimal ReferenceValue, decimal? MaximumScore, DateOnly? PersonalDeadline);
+public sealed record JourneyTrajectoryProjectionResponse(string Kind, DateOnly? Deadline, decimal? ProjectedScore, decimal? RequiredWeeklyTrend, bool Available, IReadOnlyList<string> Reasons);
+public sealed record JourneyTrajectoryAssessmentResponse(long Id, DateOnly Date, decimal Score, string Scope, IReadOnlyList<long> CoveredAreaIds, IReadOnlyList<long> MissingAreaIds);
+public sealed record JourneyTrajectoryAreaEvidenceResponse(long AssessmentId, DateOnly Date, int TotalQuestions, int CorrectAnswers, int VoidedQuestions, decimal? Accuracy);
+public sealed record JourneyTrajectoryBayesianEstimateResponse(bool HasEvidence, decimal PriorAlpha, decimal PriorBeta, decimal? PosteriorAlpha, decimal? PosteriorBeta, decimal? PosteriorMean, string MethodVersion, string Assumption);
+public sealed record JourneyTrajectoryRecentPerformanceResponse(decimal? Accuracy, int AssessmentCount, string Rule, bool IsSufficient);
+public sealed record JourneyTrajectoryAreaResponse(long KnowledgeAreaId, string Title, IReadOnlyList<JourneyTrajectoryAreaEvidenceResponse> History, int ValidQuestions, int CorrectAnswers, DateOnly? LastEvidenceDate, decimal? EstimatedAccuracy, IReadOnlyList<string> Warnings, JourneyTrajectoryBayesianEstimateResponse Bayesian, decimal? LastObservedAccuracy, JourneyTrajectoryRecentPerformanceResponse Recent);
+public sealed record JourneyTrajectoryGeneralEstimateResponse(decimal? Accuracy, decimal? Coverage, bool IsPartial, IReadOnlyList<long> AreasWithEvidence, IReadOnlyList<long> AreasWithoutEvidence, IReadOnlyList<string> Warnings);
+public sealed record JourneyTrajectoryGeneralEstimateHistoryResponse(DateOnly Date, decimal? Accuracy, decimal? Coverage, bool IsPartial, bool IsReconstructed);
+public sealed record JourneyTrajectoryTrendPointResponse(DateOnly Date, decimal Accuracy, decimal WeeksSinceFirst, bool IsReconstructed);
+public sealed record JourneyTrajectoryCalculationExplanationResponse(string MethodVersion, DateOnly CalculationDate, int MinimumPoints, int MinimumDays, int MaximumAgeDays, string InclusionCriterion, string Formula, IReadOnlyList<JourneyTrajectoryTrendPointResponse> PointsUsed, decimal? TrendBaseToday, decimal? WeeklyTrend, bool IsProjectionAvailable, string? UnavailableReason);
+public sealed record JourneyTrajectoryResponse(long JourneyId, EReferenceMetric? Metric, decimal? ReferenceValue, decimal? MaximumScore, DateOnly? ExamDate, DateOnly? PersonalDeadline, decimal? LastObservedScore, DateOnly? LastAssessmentDate, decimal? EstimatedTodayScore, decimal? WeeklyTrend, DateOnly? EstimatedGoalDate, IReadOnlyList<JourneyTrajectoryProjectionResponse> Projections, IReadOnlyList<JourneyTrajectoryAssessmentResponse> Assessments, IReadOnlyList<JourneyTrajectoryAreaResponse> Areas, JourneyTrajectoryGeneralEstimateResponse GeneralEstimate, IReadOnlyList<JourneyTrajectoryGeneralEstimateHistoryResponse> GeneralEstimateHistory, IReadOnlyList<string> Reasons, IReadOnlyList<string> Warnings, JourneyTrajectoryCalculationExplanationResponse CalculationExplanation);

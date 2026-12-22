@@ -11,6 +11,7 @@ namespace KurumiConcursos.ApplicationService.Services.MockAssessmentServices;
 
 public sealed class MockAssessmentService(
     IMockAssessmentRepository repository,
+    IJourneyTrajectoryService journeyTrajectoryService,
     IJourneyRepository journeys,
     ITimeCapsuleCommandService timeCapsuleCommandService,
     INotificationHandler notification) : IMockAssessmentService
@@ -31,6 +32,7 @@ public sealed class MockAssessmentService(
         }
 
         await timeCapsuleCommandService.EvaluateJourneyTriggersAsync(c.UserId, r.JourneyId);
+        await journeyTrajectoryService.RefreshSnapshotAsync(c.UserId, r.JourneyId);
         return ToResponse(e);
     }
 
@@ -53,6 +55,7 @@ public sealed class MockAssessmentService(
         }
 
         await timeCapsuleCommandService.EvaluateJourneyTriggersAsync(c.UserId, r.JourneyId);
+        await journeyTrajectoryService.RefreshSnapshotAsync(c.UserId, r.JourneyId);
         return ToResponse(e);
     }
 
@@ -66,19 +69,23 @@ public sealed class MockAssessmentService(
 
     private async Task<bool> Valid(MockAssessmentSaveRequest r, UserCredential c)
     {
-        if (r.JourneyId <= 0 || string.IsNullOrWhiteSpace(r.Title) || r.TotalQuestions <= 0 || r.CorrectAnswers < 0 ||
+        if (r.JourneyId <= 0 || r.AssessmentDate > Today() || string.IsNullOrWhiteSpace(r.Title) || r.TotalQuestions <= 0 || r.CorrectAnswers < 0 ||
             r.CorrectAnswers > r.TotalQuestions || r.DurationMinutes < 0)
             return notification.CreateNotification("Registro de simulado",
                 "Confira o título, a quantidade de questões e os acertos.");
         var j = await journeys.FindByIdAsync(r.JourneyId, c.UserId, CancellationToken.None, true);
         if (j is null) return notification.CreateNotification("Registro de simulado", "Jornada não encontrada.");
         var ids = j.KnowledgeAreas.Select(x => x.Id).ToHashSet();
+        var breakdownTotalQuestions = r.Breakdown.Sum(x => x.TotalQuestions);
+        var breakdownCorrectAnswers = r.Breakdown.Sum(x => x.CorrectAnswers);
+        var detailsCoverWholeAssessment = breakdownTotalQuestions == r.TotalQuestions;
         var valid = r.Breakdown.All(x =>
                         ids.Contains(x.KnowledgeAreaId) && x.TotalQuestions >= 0 && x.CorrectAnswers >= 0 &&
                         x.VoidedQuestions >= 0 && x.CorrectAnswers + x.VoidedQuestions <= x.TotalQuestions) &&
-                    r.Breakdown.Sum(x => x.TotalQuestions) <= r.TotalQuestions;
+                    breakdownTotalQuestions <= r.TotalQuestions &&
+                    (!detailsCoverWholeAssessment || breakdownCorrectAnswers == r.CorrectAnswers);
         return valid || notification.CreateNotification("Registro de simulado",
-            "O detalhamento por matéria é incompatível com o total informado.");
+            "O detalhamento por matéria é incompatível com o total ou os acertos informados.");
     }
 
     private static void Map(MockAssessmentSaveRequest r, MockAssessment e)
@@ -106,4 +113,7 @@ public sealed class MockAssessmentService(
         e.Breakdown.Select(x => new MockAssessmentBreakdownResponse(x.KnowledgeAreaId, x.TotalQuestions,
             x.CorrectAnswers, x.VoidedQuestions,
             JsonSerializer.Deserialize<Dictionary<string, int>>(x.ErrorReasonsJson) ?? [], x.Notes)).ToList());
+
+    private static DateOnly Today() => DateOnly.FromDateTime(
+        TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTimeOffset.UtcNow, "America/Sao_Paulo").DateTime);
 }

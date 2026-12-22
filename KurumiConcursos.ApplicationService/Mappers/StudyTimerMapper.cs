@@ -20,6 +20,7 @@ public sealed class StudyTimerMapper : IStudyTimerMapper
         s.JourneyId = r.JourneyId;
         s.KnowledgeAreaId = r.KnowledgeAreaId;
         s.SyllabusNodeId = r.SyllabusNodeId;
+        s.ActivityType = r.ActivityType;
         s.Mode = r.Mode;
         s.Phase = r.Phase;
         s.IsRunning = r.IsRunning;
@@ -52,6 +53,7 @@ public sealed class StudyTimerMapper : IStudyTimerMapper
         var completed = s.Mode == EStudyTimerMode.Pomodoro && phaseSeconds >= limit;
         return new(s.Id, s.JourneyId, s.KnowledgeAreaId, s.SyllabusNodeId, s.Mode, s.Phase,
             s.IsRunning && !completed, s.AccumulatedFocusSeconds + addedFocus, phaseSeconds,
-            s.FocusMinutes, s.ShortBreakMinutes, s.LongBreakMinutes, s.Cycles, s.CurrentCycle, now, completed);
+            s.FocusMinutes, s.ShortBreakMinutes, s.LongBreakMinutes, s.Cycles, s.CurrentCycle, s.ActivityType,
+            now, completed);
     }
 }

@@ -186,18 +186,38 @@ public sealed class StudyRoutineCommandService(
                 .ToList();
 
             var nodes = new List<(SyllabusNode Node, int Minutes)>();
-            for (var round = 0; orderedAreas.Any(item => round < item.Nodes.Count); round++)
+            if (studyRoutine.Kind == ERoutineKind.ManualOrder)
             {
-                foreach (var area in orderedAreas)
+                var availableNodes = orderedAreas
+                    .SelectMany(item => item.Nodes.Select(node => (Node: node, AreaId: item.Area.Id)))
+                    .ToDictionary(item => item.Node.Id);
+                var orderedNodeIds = configuration.OrderedSyllabusNodeIds ?? [];
+                foreach (var nodeId in orderedNodeIds.Distinct())
                 {
-                    if (round >= area.Nodes.Count)
+                    if (!availableNodes.TryGetValue(nodeId, out var item))
                         continue;
 
-                    var node = area.Nodes[round];
                     var hours = nodeOverrides.GetValueOrDefault(
-                        node.Id,
-                        areaOverrides.GetValueOrDefault(area.Area.Id, configuration.HoursPerTopic));
-                    nodes.Add((node, (int)Math.Max(1, Math.Round((double)hours * 60))));
+                        item.Node.Id,
+                        areaOverrides.GetValueOrDefault(item.AreaId, configuration.HoursPerTopic));
+                    nodes.Add((item.Node, (int)Math.Max(1, Math.Round((double)hours * 60))));
+                }
+            }
+            else
+            {
+                for (var round = 0; orderedAreas.Any(item => round < item.Nodes.Count); round++)
+                {
+                    foreach (var area in orderedAreas)
+                    {
+                        if (round >= area.Nodes.Count)
+                            continue;
+
+                        var node = area.Nodes[round];
+                        var hours = nodeOverrides.GetValueOrDefault(
+                            node.Id,
+                            areaOverrides.GetValueOrDefault(area.Area.Id, configuration.HoursPerTopic));
+                        nodes.Add((node, (int)Math.Max(1, Math.Round((double)hours * 60))));
+                    }
                 }
             }
 

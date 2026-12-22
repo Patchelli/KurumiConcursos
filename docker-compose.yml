@@ -29,6 +29,10 @@ services:
     # Resolve nomes MagicDNS (*.ts.net) do Nextcloud privado dentro do container.
     dns:
       - 100.100.100.100
+      # Mantem o DNS privado do Tailscale e permite que integrações públicas,
+      # como o MCP do PCI Concursos, continuem disponíveis se ele falhar.
+      - 1.1.1.1
+      - 8.8.8.8
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       EnvironmentConfiguration__ActiveSwagger: ${ACTIVE_SWAGGER:-false}

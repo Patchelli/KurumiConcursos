@@ -9,6 +9,7 @@ public sealed class StudyTimerSession : EntityBase
     public long JourneyId { get; set; }
     public long KnowledgeAreaId { get; set; }
     public long? SyllabusNodeId { get; set; }
+    public EStudyActivityType ActivityType { get; set; } = EStudyActivityType.Theory;
     public EStudyTimerMode Mode { get; set; } = EStudyTimerMode.Free;
     public EStudyTimerPhase Phase { get; set; } = EStudyTimerPhase.Focus;
     public bool IsRunning { get; set; }

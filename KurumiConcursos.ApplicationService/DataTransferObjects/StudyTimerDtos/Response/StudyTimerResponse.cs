@@ -17,5 +17,6 @@ public sealed record StudyTimerResponse(
     int LongBreakMinutes,
     int Cycles,
     int CurrentCycle,
+    EStudyActivityType ActivityType,
     DateTimeOffset ServerNow,
     bool PhaseCompleted);

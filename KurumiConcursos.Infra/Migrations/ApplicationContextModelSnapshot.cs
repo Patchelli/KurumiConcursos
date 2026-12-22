@@ -337,6 +337,10 @@ namespace KurumiConcursos.Infra.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<int>("ActivityType")
+                        .HasColumnType("integer")
+                        .HasColumnName("activity_type");
+
                     b.Property<DateTimeOffset>("CreationDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creation_date");
@@ -525,6 +529,118 @@ namespace KurumiConcursos.Infra.Migrations
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("UserToken", "kurumi_concursos");
+                });
+
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneyReferenceGoal", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreationDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_date");
+
+                    b.Property<long>("JourneyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("journey_id");
+
+                    b.Property<DateTimeOffset?>("LastUpdateDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_update_date");
+
+                    b.Property<decimal?>("MaximumScore")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("maximum_score");
+
+                    b.Property<int>("Metric")
+                        .HasColumnType("integer")
+                        .HasColumnName("metric");
+
+                    b.Property<DateOnly?>("PersonalDeadline")
+                        .HasColumnType("date")
+                        .HasColumnName("personal_deadline");
+
+                    b.Property<decimal>("ReferenceValue")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)")
+                        .HasColumnName("reference_value");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JourneyId")
+                        .IsUnique();
+
+                    b.ToTable("journey_reference_goal", "kurumi_concursos");
+                });
+
+            modelBuilder.Entity("KurumiConcursos.Domain.Entities.JourneyTrajectorySnapshot", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreationDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creation_date");
+
+                    b.Property<string>("DeadlineKind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("deadline_kind");
+
+                    b.Property<DateOnly?>("ExamDate")
+                        .HasColumnType("date")
+                        .HasColumnName("exam_date");
+
+                    b.Property<string>("FormulaVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("formula_version");
+
+                    b.Property<string>("InputSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("input_snapshot_json");
+
+                    b.Property<long>("JourneyId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("journey_id");
+
+                    b.Property<DateTimeOffset?>("LastUpdateDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_update_date");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result_json");
+
+                    b.Property<DateOnly?>("UsedDeadline")
+                        .HasColumnType("date")
+                        .HasColumnName("used_deadline");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "JourneyId", "CreationDate");
+
+                    b.ToTable("journey_trajectory_snapshot", "kurumi_concursos");
                 });
 
             modelBuilder.Entity("KurumiConcursos.Domain.Entities.KnowledgeArea", b =>
@@ -1106,14 +1222,14 @@ namespace KurumiConcursos.Infra.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_update_date");
 
-                    b.Property<long?>("SyllabusNodeId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("syllabus_node_id");
-
                     b.Property<string>("StudyLocation")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("study_location");
+
+                    b.Property<long?>("SyllabusNodeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("syllabus_node_id");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -1340,6 +1456,10 @@ namespace KurumiConcursos.Infra.Migrations
                     b.Property<int>("AccumulatedFocusSeconds")
                         .HasColumnType("integer")
                         .HasColumnName("accumulated_focus_seconds");
+
+                    b.Property<int>("ActivityType")
+                        .HasColumnType("integer")
+                        .HasColumnName("activity_type");
 
                     b.Property<DateTimeOffset>("CreationDate")
                         .HasColumnType("timestamp with time zone")
@@ -1603,14 +1723,14 @@ namespace KurumiConcursos.Infra.Migrations
                         .HasColumnType("character varying(2048)")
                         .HasColumnName("nextcloud_path");
 
-                    b.Property<long?>("SyllabusNodeId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("syllabus_node_id");
-
                     b.Property<string>("StudyLocation")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("study_location");
+
+                    b.Property<long?>("SyllabusNodeId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("syllabus_node_id");
 
                     b.HasKey("Id");
 

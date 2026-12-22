@@ -63,6 +63,13 @@ public sealed class StudyTimerCommandService(
                 return null;
             }
 
+            if (session.ActivityType != request.ActivityType && current.AccumulatedFocusSeconds > 0)
+            {
+                Notification.CreateNotification(StudyTimerTrace.Save,
+                    "Finalize ou descarte a sessao atual antes de trocar entre teoria e pratica.");
+                return null;
+            }
+
             var normalized = request with
             {
                 AccumulatedFocusSeconds = Math.Max(request.AccumulatedFocusSeconds, current.AccumulatedFocusSeconds),
@@ -107,6 +114,7 @@ public sealed class StudyTimerCommandService(
                 UserId = credential.UserId, JourneyId = session.JourneyId,
                 KnowledgeAreaId = session.KnowledgeAreaId, StudyDate = CurrentDate(),
                 DurationSeconds = current.AccumulatedFocusSeconds,
+                ActivityType = session.ActivityType,
                 Notes = request.Completed ? "Concluido pelo temporizador" : "Pendente pelo temporizador"
             };
             if (!await focusSessionRepository.SaveAsync(focus))
